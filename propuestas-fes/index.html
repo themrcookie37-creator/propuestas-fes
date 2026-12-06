@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuestras Propuestas</title>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #f4ead5; color: #2b1a0e;
+    margin: 0 auto; padding: 16px; max-width: 560px; min-height: 100vh;
+  }
+  h1 { font-size: 1.4rem; margin: 8px 0 12px; }
+  #video { width: 100%; border-radius: 14px; background: #000; display: none; }
+  .row { display: flex; gap: 8px; margin: 12px 0; }
+  input {
+    flex: 1; padding: 12px; font-size: 1rem;
+    border: 1px solid #c9b48a; border-radius: 10px;
+  }
+  button {
+    padding: 12px 16px; font-size: 1rem; border: 0;
+    border-radius: 10px; background: #b8741e; color: #fff; cursor: pointer;
+  }
+  button.sec { background: #6b5a45; }
+
+  /* Lista de propuestas */
+  .titulo-propuestas {
+    text-align: center; margin: 20px 0 16px;
+    font-size: 1.8rem; font-weight: 900; color: #b8741e;
+    text-transform: uppercase; line-height: 1.1;
+  }
+  .lista { list-style: none; padding: 0; margin: 0; }
+  .lista li {
+    display: flex; align-items: center; gap: 12px;
+    background: #e9dfcc; border-radius: 40px;
+    padding: 14px 18px; margin-bottom: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,.12);
+    font-size: 1rem; line-height: 1.35;
+  }
+  .num {
+    flex: 0 0 34px; height: 34px; border-radius: 50%;
+    background: #3b2212; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+  }
+  .aviso { color: #b91c1c; }
+
+  /* Pie con logo */
+  .pie {
+    text-align: center; margin: 28px 0 8px;
+    padding-top: 20px; border-top: 3px solid #b8741e;
+  }
+  .pie .lema {
+    font-size: 1.3rem; color: #3b2212; margin: 0 0 16px;
+  }
+  .logo-wrap {
+    position: relative; display: inline-block;
+    width: 150px; height: 150px;
+    border: 6px solid #333; background: #fff;
+  }
+  .logo-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .logo-wrap .x {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  .marca {
+    margin-top: 10px; font-weight: 700; color: #3b2212;
+    letter-spacing: .5px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Escanea tu código QR</h1>
+
+<video id="video" playsinline></video>
+<canvas id="canvas" hidden></canvas>
+
+<div class="row">
+  <button id="btnCamara">Activar cámara</button>
+  <button id="btnDetener" class="sec" hidden>Detener</button>
+</div>
+
+<div class="row">
+  <input id="manual" placeholder="¿No puedes escanear? Escribe el código">
+  <button id="btnBuscar" class="sec">Buscar</button>
+</div>
+
+<div id="resultado"></div>
+
+<script>
+// ====== EDITA AQUÍ TUS PROPUESTAS ======
+const PROPUESTAS = {
+  "PROPUESTAS-FES": {
+    titulo: "Nuestras propuestas",
+    items: [
+      "Mejoramiento de los servicios higiénicos: papel, jabón y espejos.",
+      "Mejor conexión a internet para nuestra institución.",
+      "Botiquines en cada aula para atender situaciones de emergencia.",
+      "Campaña de salud y prevención: primeros auxilios, higiene y alimentación saludable.",
+      "Mantenimiento de equipos audiovisuales y reparación de computadoras.",
+      "Reuniones periódicas con delegados para escuchar las necesidades de cada carrera.",
+      "Integración entre carreras: “Una carrera enseña a otra”.",
+      "Reactivación de la selección de fútbol e impulso al deporte.",
+      "Mejoramiento de las áreas verdes y cuidado del medio ambiente.",
+      "Actividades sociales, culturales y recreativas para integrar a los estudiantes."
+    ]
+  }
+};
+// =======================================
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+const resultado = document.getElementById("resultado");
+const btnCamara = document.getElementById("btnCamara");
+const btnDetener = document.getElementById("btnDetener");
+let stream = null;
+let frameId = null;
+
+function extraerCodigo(texto) {
+  const m = texto.match(/codigo=([^&]+)/);
+  return (m ? decodeURIComponent(m[1]) : texto).trim().toUpperCase();
+}
+
+function mostrar(codigo) {
+  resultado.innerHTML = "";
+  const datos = PROPUESTAS[codigo];
+
+  if (!datos) {
+    const p = document.createElement("p");
+    p.className = "aviso";
+    p.textContent = "Código no válido: " + codigo;
+    resultado.appendChild(p);
+    return;
+  }
+
+  const h2 = document.createElement("h2");
+  h2.className = "titulo-propuestas";
+  h2.textContent = datos.titulo;
+  resultado.appendChild(h2);
+
+  const ul = document.createElement("ul");
+  ul.className = "lista";
+  datos.items.forEach((texto, i) => {
+    const li = document.createElement("li");
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = i + 1;
+    const p = document.createElement("span");
+    p.textContent = texto;
+    li.append(num, p);
+    ul.appendChild(li);
+  });
+  resultado.appendChild(ul);
+
+  // Pie con el logo FES marcado
+  const pie = document.createElement("div");
+  pie.className = "pie";
+  pie.innerHTML = `
+    <p class="lema">¡Juntos por una mejor Institución!</p>
+    <div class="logo-wrap">
+      <img src="logo-fes.png" alt="Logo FES">
+      <svg class="x" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <line x1="5" y1="5" x2="95" y2="95" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/>
+        <line x1="95" y1="5" x2="5" y2="95" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <p class="marca">Marca por FES</p>
+  `;
+  resultado.appendChild(pie);
+}
+
+function detenerCamara() {
+  if (frameId) cancelAnimationFrame(frameId);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  video.style.display = "none";
+  btnCamara.hidden = false;
+  btnDetener.hidden = true;
+}
+
+function escanearFrame() {
+  if (video.readyState === video.HAVE_ENOUGH_DATA) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const qr = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+    if (qr && qr.data) {
+      detenerCamara();
+      const codigo = extraerCodigo(qr.data);
+      document.getElementById("manual").value = codigo;
+      mostrar(codigo);
+      return;
+    }
+  }
+  frameId = requestAnimationFrame(escanearFrame);
+}
+
+async function activarCamara() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" }
+    });
+    video.srcObject = stream;
+    video.style.display = "block";
+    await video.play();
+    btnCamara.hidden = true;
+    btnDetener.hidden = false;
+    frameId = requestAnimationFrame(escanearFrame);
+  } catch (err) {
+    resultado.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "aviso";
+    p.textContent = "No se pudo acceder a la cámara. Escribe el código manualmente.";
+    resultado.appendChild(p);
+  }
+}
+
+btnCamara.addEventListener("click", activarCamara);
+btnDetener.addEventListener("click", detenerCamara);
+
+document.getElementById("btnBuscar").addEventListener("click", () => {
+  const valor = document.getElementById("manual").value;
+  if (valor.trim()) mostrar(extraerCodigo(valor));
+});
+
+document.getElementById("manual").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("btnBuscar").click();
+});
+
+const desdeUrl = new URLSearchParams(location.search).get("codigo");
+if (desdeUrl) mostrar(desdeUrl.toUpperCase());
+</script>
+</body>
+</html>
